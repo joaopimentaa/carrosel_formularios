@@ -1,217 +1,444 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+// ---------------------- CLASSE PRINCIPAL COM O GERENCIAMENTO DE ESTADO ----------------------
+
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  bool _isAuthenticated = false;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Carrossel de Formulários',
+      title: 'Rotas Autenticadas',
       theme: ThemeData(
-        primarySwatch: Colors.blue,
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: const FormularioCarrosselPage(),
+      initialRoute: '/',
+      onGenerateRoute: (RouteSettings settings) {
+        // Rota inicial - Tela com botões de Login e Registro
+        if (settings.name == '/') {
+          return MaterialPageRoute(
+            builder: (context) => const HomeScreen(),
+            settings: settings,
+          );
+        }
+
+        // Rota pública: LoginScreen
+        if (settings.name == '/login') {
+          return MaterialPageRoute(
+            builder: (context) => LoginScreen(
+              onLoginSuccess: () {
+                setState(() {
+                  _isAuthenticated = true;
+                });
+                Navigator.pushReplacementNamed(context, '/dashboard');
+              },
+            ),
+            settings: settings,
+          );
+        }
+
+        // Rota pública: RegisterScreen
+        if (settings.name == '/register') {
+          return MaterialPageRoute(
+            builder: (context) => const RegisterScreen(),
+            settings: settings,
+          );
+        }
+
+        // Rotas privadas: DashboardScreen e PerfilScreen
+        if (settings.name == '/dashboard' || settings.name == '/perfil') {
+          if (!_isAuthenticated) {
+            return MaterialPageRoute(
+              builder: (context) => LoginScreen(
+                onLoginSuccess: () {
+                  setState(() {
+                    _isAuthenticated = true;
+                  });
+                  Navigator.pushReplacementNamed(context, '/dashboard');
+                },
+              ),
+              settings: settings,
+            );
+          }
+
+          if (settings.name == '/dashboard') {
+            return MaterialPageRoute(
+              builder: (context) => DashboardScreen(
+                onLogout: () {
+                  setState(() {
+                    _isAuthenticated = false;
+                  });
+                },
+              ),
+              settings: settings,
+            );
+          }
+          if (settings.name == '/perfil') {
+            final args = settings.arguments as Map<String, dynamic>?;
+            return MaterialPageRoute(
+              builder: (context) => PerfilScreen(
+                usuario: args ?? {},
+                onLogout: () {
+                  setState(() {
+                    _isAuthenticated = false;
+                  });
+                },
+              ),
+              settings: settings,
+            );
+          }
+        }
+
+        // Rota não encontrada
+        return MaterialPageRoute(
+          builder: (context) => const NotFoundScreen(),
+          settings: settings,
+        );
+      },
     );
   }
 }
 
-class FormularioCarrosselPage extends StatefulWidget {
-  const FormularioCarrosselPage({super.key});
+// ---------------------- TELAS DA APLICAÇÃO ----------------------
 
-  @override
-  _FormularioCarrosselPageState createState() => _FormularioCarrosselPageState();
-}
-
-class _FormularioCarrosselPageState extends State<FormularioCarrosselPage> {
-  final List<GlobalKey<FormState>> _formKeys = [GlobalKey<FormState>()];
-  final List<TextEditingController> _nomeControllers = [TextEditingController()];
-  final List<TextEditingController> _dataNascimentoControllers = [TextEditingController()];
-  final List<String?> _sexoSelecionado = [null];
-
-  void _adicionarFormulario() {
-    setState(() {
-      _formKeys.add(GlobalKey<FormState>());
-      _nomeControllers.add(TextEditingController());
-      _dataNascimentoControllers.add(TextEditingController());
-      _sexoSelecionado.add(null);
-    });
-  }
-
-  Future<void> _selecionarData(BuildContext context, int index) async {
-    final DateTime? dataSelecionada = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-    );
-    if (dataSelecionada != null) {
-      setState(() {
-        _dataNascimentoControllers[index].text =
-            DateFormat('dd/MM/yyyy').format(dataSelecionada);
-      });
-    }
-  }
-
-  bool _validarIdade(String dataNascimento) {
-    if (dataNascimento.isEmpty) return false;
-
-    final partes = dataNascimento.split('/');
-    if (partes.length != 3) return false;
-
-    final dia = int.tryParse(partes[0]);
-    final mes = int.tryParse(partes[1]);
-    final ano = int.tryParse(partes[2]);
-
-    if (dia == null || mes == null || ano == null) return false;
-
-    final dataDeNascimento = DateTime(ano, mes, dia);
-    final hoje = DateTime.now();
-    int idade = hoje.year - dataDeNascimento.year;
-
-    if (hoje.month < dataDeNascimento.month ||
-        (hoje.month == dataDeNascimento.month && hoje.day < dataDeNascimento.day)) {
-      idade--;
-    }
-
-    return idade >= 18;
-  }
+// Rota 1: Tela Inicial (pública)
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Carrossel de Formulários'),
+        title: const Text('Boas-vindas!'),
+        backgroundColor: Colors.blue.shade100,
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.account_circle, size: 80, color: Colors.blue),
+              const SizedBox(height: 20),
+              const Text(
+                'Bem-vindo. Por favor, faça login para continuar ou registre-se para criar uma nova conta.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16),
+              ),
+              const SizedBox(height: 40),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/login');
+                },
+                icon: const Icon(Icons.login),
+                label: const Text('Login'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 30, vertical: 15),
+                  textStyle: const TextStyle(fontSize: 18),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/register');
+                },
+                child: const Text('Não tem uma conta? Registre-se'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Rota 2: Tela de Login (pública)
+class LoginScreen extends StatelessWidget {
+  final VoidCallback onLoginSuccess;
+
+  const LoginScreen({super.key, required this.onLoginSuccess});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Login'),
+        backgroundColor: Colors.blue.shade100,
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.lock_open, size: 80, color: Colors.blue),
+              const SizedBox(height: 20),
+              const Text(
+                'Simulação de login.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16),
+              ),
+              const SizedBox(height: 30),
+              ElevatedButton.icon(
+                onPressed: onLoginSuccess,
+                icon: const Icon(Icons.login),
+                label: const Text('Entrar'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 30, vertical: 15),
+                  textStyle: const TextStyle(fontSize: 18),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Rota 3: Tela de Registro (pública)
+class RegisterScreen extends StatelessWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Registro'),
+        backgroundColor: Colors.green.shade100,
+      ),
+      body: const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.person_add, size: 80, color: Colors.green),
+              SizedBox(height: 20),
+              Text(
+                'Esta é uma tela de registro. Volte para fazer o login.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Rota 4: Dashboard (Privada)
+class DashboardScreen extends StatelessWidget {
+  final VoidCallback onLogout;
+
+  const DashboardScreen({super.key, required this.onLogout});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Dashboard (Privado)'),
+        backgroundColor: Colors.green.shade100,
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: _adicionarFormulario,
+            icon: const Icon(Icons.logout),
+            onPressed: () {
+              onLogout();
+              Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+            },
+            tooltip: 'Sair (Logout)',
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: _formKeys.length,
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: SizedBox(
-                    width: MediaQuery.of(context).size.width * 0.8,
-                    child: Card(
-                      elevation: 4.0,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Form(
-                          key: _formKeys[index],
-                          child: ListView(
-                            children: <Widget>[
-                              Text('Formulário ${index + 1}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 16),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.dashboard, size: 80, color: Colors.green),
+              const SizedBox(height: 20),
+              const Text(
+                'Esta é uma rota privada. Você só pode ver esta tela após o login.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: Colors.black87),
+              ),
+              const SizedBox(height: 30),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pushNamed(
+                    context,
+                    '/perfil',
+                    arguments: {
+                      'nomeCompleto': 'João da Silva',
+                      'dataNascimento': '15/05/1992',
+                      'telefone': '(11) 98765-4321',
+                    },
+                  );
+                },
+                icon: const Icon(Icons.person),
+                label: const Text('Ir para o Perfil (com Dados)'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 20, vertical: 15),
+                  textStyle: const TextStyle(fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-                              // Campo: Nome Completo
-                              TextFormField(
-                                controller: _nomeControllers[index],
-                                decoration: const InputDecoration(
-                                  labelText: 'Nome Completo',
-                                  border: OutlineInputBorder(),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Por favor, insira o nome completo.';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 16),
+// Rota 5: Perfil com Parâmetros (Privada)
+class PerfilScreen extends StatelessWidget {
+  final Map<String, dynamic> usuario;
+  final VoidCallback onLogout;
 
-                              // Campo: Data de Nascimento
-                              TextFormField(
-                                controller: _dataNascimentoControllers[index],
-                                decoration: InputDecoration(
-                                  labelText: 'Data de Nascimento',
-                                  hintText: 'DD/MM/AAAA',
-                                  border: const OutlineInputBorder(),
-                                  suffixIcon: IconButton(
-                                    icon: const Icon(Icons.calendar_today),
-                                    onPressed: () => _selecionarData(context, index),
-                                  ),
-                                ),
-                                readOnly: true,
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Selecione a data.';
-                                  }
-                                  if (!_validarIdade(value)) {
-                                    return 'Maior de 18 anos.';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 16),
+  const PerfilScreen({
+    super.key,
+    required this.usuario,
+    required this.onLogout,
+  });
 
-                              // Campo: Sexo
-                              DropdownButtonFormField<String>(
-                                value: _sexoSelecionado[index],
-                                decoration: const InputDecoration(
-                                  labelText: 'Sexo',
-                                  border: OutlineInputBorder(),
-                                ),
-                                items: ['Homem', 'Mulher'].map((String value) {
-                                  return DropdownMenuItem<String>(
-                                    value: value,
-                                    child: Text(value),
-                                  );
-                                }).toList(),
-                                onChanged: (String? newValue) {
-                                  setState(() {
-                                    _sexoSelecionado[index] = newValue;
-                                  });
-                                },
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Selecione o sexo.';
-                                  }
-                                  return null;
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Perfil (Privado com Dados)'),
+        backgroundColor: Colors.deepPurple.shade100,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () {
+              onLogout();
+              Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+            },
+            tooltip: 'Sair (Logout)',
+          ),
+        ],
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Card(
+            elevation: 4,
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.account_circle,
+                      size: 100, color: Colors.deepPurple),
+                  const SizedBox(height: 20),
+                  Text(
+                    usuario['nomeCompleto'] ?? 'N/A',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.deepPurple,
                     ),
                   ),
-                );
-              },
+                  const Divider(height: 30),
+                  _buildDataRow(
+                    context,
+                    Icons.cake,
+                    'Data de Nascimento',
+                    usuario['dataNascimento'] ?? 'N/A',
+                  ),
+                  _buildDataRow(
+                    context,
+                    Icons.phone,
+                    'Telefone',
+                    usuario['telefone'] ?? 'N/A',
+                  ),
+                ],
+              ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: ElevatedButton(
-              onPressed: () {
-                bool todosValidados = true;
-                for (var key in _formKeys) {
-                  if (key.currentState != null && !key.currentState!.validate()) {
-                    todosValidados = false;
-                  }
-                }
-                if (todosValidados) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Todos os formulários validados com sucesso!')),
-                  );
-                }
-              },
-              child: const Text('Validar Todos os Formulários'),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDataRow(BuildContext context, IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Colors.deepPurple, size: 24),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// Rota 6: Tela não encontrada
+class NotFoundScreen extends StatelessWidget {
+  const NotFoundScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Erro 404'),
+        backgroundColor: Colors.red.shade100,
+      ),
+      body: const Center(
+        child: Text(
+          'Página não encontrada!',
+          style: TextStyle(fontSize: 24, color: Colors.red),
+        ),
       ),
     );
   }
