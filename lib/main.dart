@@ -151,7 +151,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> with SingleTickerPr
   }
 }
 
-// ---------------------- TELAS ANINHADAS DE ATIVIDADES ----------------------
+// ----------------------TELAS ANINHADAS DE ATIVIDADES----------------------
 class TasksTab extends StatelessWidget {
   const TasksTab({super.key});
 
